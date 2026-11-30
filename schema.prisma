@@ -1,0 +1,82 @@
+generator client {
+  provider = "prisma-client-js"
+}
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+model Player {
+  id           String        @id @default(cuid())
+  telegramId   String        @unique
+  username     String?
+  firstName    String?
+  createdAt    DateTime      @default(now())
+  wallet       Wallet?
+  company      Company?
+  transactions Transaction[]
+  listings     Listing[]     @relation("SellerListings")
+  purchases    Listing[]     @relation("BuyerListings")
+}
+model Wallet {
+  id        String   @id @default(cuid())
+  playerId  String   @unique
+  balance   BigInt   @default(50000)
+  updatedAt DateTime @updatedAt
+  player    Player   @relation(fields: [playerId], references: [id])
+}
+model Company {
+  id        String   @id @default(cuid())
+  playerId  String   @unique
+  name      String
+  sector    String
+  createdAt DateTime @default(now())
+  player    Player   @relation(fields: [playerId], references: [id])
+}
+model Product {
+  id          String      @id
+  name        String
+  category    String
+  basePrice   Int
+  listings    Listing[]
+  inventories Inventory[]
+}
+model Inventory {
+  id        String  @id @default(cuid())
+  playerId  String
+  productId String
+  quantity  Int     @default(0)
+  product   Product @relation(fields: [productId], references: [id])
+  @@unique([playerId, productId])
+}
+model Listing {
+  id          String   @id @default(cuid())
+  sellerId    String
+  buyerId     String?
+  productId   String
+  quantity    Int
+  unitPrice   Int
+  status      String   @default("OPEN")
+  createdAt   DateTime @default(now())
+  soldAt      DateTime?
+  seller      Player   @relation("SellerListings", fields: [sellerId], references: [id])
+  buyer       Player?  @relation("BuyerListings", fields: [buyerId], references: [id])
+  product     Product  @relation(fields: [productId], references: [id])
+  @@index([status, productId, unitPrice])
+}
+model Transaction {
+  id          String   @id @default(cuid())
+  playerId    String
+  amount      BigInt
+  type        String
+  description String
+  createdAt   DateTime @default(now())
+  player      Player   @relation(fields: [playerId], references: [id])
+  @@index([playerId, createdAt])
+}
+model Season {
+  id        String   @id @default(cuid())
+  name      String
+  startsAt  DateTime
+  endsAt    DateTime
+  status    String   @default("UPCOMING")
+}
